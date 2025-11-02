@@ -1,0 +1,55 @@
+//---------------------------------------------------------------------------
+
+#include <vcl.h>
+#include <curl/curl.h>
+#pragma hdrstop
+
+#include "Unit1.h"
+//---------------------------------------------------------------------------
+#pragma package(smart_init)
+#pragma resource "*.dfm"
+TForm1 *Form1;
+
+size_t WriteCallback(void* contents, size_t size, size_t nmemb, AnsiString* response) {
+    size_t total_size = size * nmemb;
+    response->operator+=(static_cast<char*>(contents));
+    return total_size;
+}
+
+// Функция для GET-запроса
+AnsiString CurlGetRequest(const char* url) {
+    CURL* curl = curl_easy_init();
+    AnsiString response;
+
+    if (curl) {
+        curl_easy_setopt(curl, CURLOPT_URL, url);
+        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);
+        curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response);
+        curl_easy_setopt(curl, CURLOPT_USERAGENT, "Borland C++ Builder 6.0");
+
+        CURLcode res = curl_easy_perform(curl);
+        if (res != CURLE_OK) {
+            ShowMessage("Ошибка cURL: " + AnsiString(curl_easy_strerror(res)));
+        }
+
+        curl_easy_cleanup(curl);
+    }
+
+    return response;
+}
+
+
+//---------------------------------------------------------------------------
+__fastcall TForm1::TForm1(TComponent* Owner)
+        : TForm(Owner)
+{
+
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::Button1Click(TObject *Sender)
+{
+AnsiString result = CurlGetRequest("http://example.com");
+    Memo1->Text = result;  // Выводим ответ в Memo
+}
+//---------------------------------------------------------------------------
